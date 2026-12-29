@@ -43,29 +43,86 @@ public/cv.js   (shared renderer)    ├─ claude -p  → labels jobs and writes
 - **Claude through Claude Code:** analysis and resume writing run through `claude -p` with structured prompts and no tools enabled. They use your Claude subscription, so no API key is needed.
 - **Shared resume renderer:** `public/cv.js` is used by the browser preview and by the server's PDF generation, so the preview always matches the PDF.
 
-## Requirements
+## Install
 
-- Node.js 18 or newer
-- [Claude Code](https://claude.com/claude-code), installed and logged in (`claude`)
-- Docker, for PDF generation with [Gotenberg](https://gotenberg.dev)
+It runs on **macOS** and **Linux**. On **Windows**, use it inside [WSL](https://learn.microsoft.com/windows/wsl/install) (Ubuntu): it hasn't been tested on plain Windows. It takes about 15 minutes the first time.
 
-## Setup
+### What you need
+
+| Tool | Why | Required? |
+|---|---|---|
+| **Node.js 18 or newer** | Runs the app | Yes |
+| **Claude Code**, with a Claude subscription | Reads the postings and writes the resumes | Yes |
+| **Docker Desktop** | Turns resumes and letters into PDFs (Gotenberg) | Only for PDFs: everything else works without it |
+
+### Step 1: Install Node.js
+
+Download the **LTS** version from [nodejs.org](https://nodejs.org) and install it. Then open a terminal (on macOS: the **Terminal** app) and check:
 
 ```sh
-git clone <this repo>
-cd apply-desk
+node -v
+```
 
-# Start Gotenberg once; it restarts with Docker afterwards
+It should print a version like `v22.x`. Anything from `v18` up is fine.
+
+### Step 2: Install Claude Code and log in
+
+```sh
+npm install -g @anthropic-ai/claude-code
+claude
+```
+
+The first time, `claude` asks you to log in with your Claude account. Once you see its prompt, type `/exit`. The app uses this login, so you don't need an API key. See the [Claude Code docs](https://docs.claude.com/en/docs/claude-code/setup) for other ways to install it.
+
+### Step 3 (for PDFs): Install Docker Desktop and start Gotenberg
+
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it. Then run this **once**:
+
+```sh
 docker run -d --name gotenberg --restart unless-stopped -p 127.0.0.1:3000:3000 gotenberg/gotenberg:8
+```
 
+It downloads Gotenberg (a few hundred MB) and starts it. From then on, it starts by itself whenever Docker Desktop is open.
+
+### Step 4: Download the app
+
+With git:
+
+```sh
+git clone https://github.com/syrinenasr/apply-desk.git
+cd apply-desk
+```
+
+Without git: on the [GitHub page](https://github.com/syrinenasr/apply-desk), click **Code → Download ZIP**, unzip it, and in the terminal go into the folder (`cd ` followed by the folder's path; you can drag the folder into the terminal window to paste its path).
+
+There's nothing to `npm install`: the app has no dependencies.
+
+### Step 5: Start it
+
+```sh
 npm start
 ```
 
-Open http://localhost:4317 and click **Base resume**:
+You should see `Apply Desk → http://localhost:4317`. Open that address in your browser. Keep the terminal open while you use the app; press `Ctrl + C` to stop it. Next time, just `cd` into the folder and run `npm start` again.
+
+### Step 6: Set up your profile
+
+Click **Base resume**:
 
 1. Paste your resume as plain text.
 2. Fill in your years of experience, **where you live** (e.g. "Munich, Germany") and **your languages with their levels** (e.g. "English (fluent), French (fluent), German (basic)"). The language labels and the location reading use them.
-3. Save, then add your first job link.
+3. Save, then paste your first job link in **Job link**.
+
+### If something goes wrong
+
+| Problem | Fix |
+|---|---|
+| `node: command not found` | Node.js isn't installed, or the terminal was open before you installed it. Close the terminal, open a new one, try again. |
+| "The `claude` command wasn't found" | Do step 2 again, then restart the app. If Claude Code is installed somewhere else, start the app with `CLAUDE_BIN=/path/to/claude npm start`. |
+| Analysis fails right away | Run `claude` in a terminal: you may need to log in again. |
+| "Gotenberg isn't running" when making a PDF | Open Docker Desktop. If it's open, run `docker start gotenberg`. |
+| `EADDRINUSE` on start | The app (or something else) already uses port 4317. Close the other terminal running it, or start on another port: `PORT=4318 npm start`. |
+| A job page can't be read | Some sites block automatic reading. Paste the posting's text into the **Job description** box, with the link. |
 
 ## Options
 
