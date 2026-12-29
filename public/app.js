@@ -207,11 +207,23 @@ function renderBase() {
       <span class="hint">Used to compare with what each job asks for.</span>
     </div>
     <div class="row">
+      <label class="label" for="base-home">Where you live</label>
+      <input type="text" id="base-home" placeholder="e.g. Munich, Germany" style="width:220px">
+      <span class="hint">Helps judge location and commute.</span>
+    </div>
+    <div class="row">
+      <label class="label" for="base-langs">Your languages</label>
+      <input type="text" id="base-langs" placeholder="e.g. English (fluent), German (basic)" style="width:min(420px,100%)">
+      <span class="hint">With levels. Each job is labeled by whether you can do it with these.</span>
+    </div>
+    <div class="row">
       <button class="btn primary" type="button" id="base-save">Save base resume</button>
       <button class="btn ghost" type="button" id="base-close">Close</button>
     </div>`;
   $("#base-text").value = keep ?? S.profile.resume ?? "";
   $("#base-years").value = S.profile.experienceYears ?? "";
+  $("#base-home").value = S.profile.home ?? "";
+  $("#base-langs").value = S.profile.languages ?? "";
 }
 
 function renderEval() {
@@ -345,7 +357,7 @@ function renderDetail() {
   if (!j) {
     root.innerHTML = S.jobs.length ? `<div class="panel"><p class="hint">Pick a job from the list.</p></div>` : `<div class="panel">
       <h2>How a job moves through the desk</h2>
-      <p class="hint">Each posting is labeled by whether you can do the job with your languages (English and French fluent, German basic): <span class="chip dot yes">${ENGLISH.yes}</span>, <span class="chip dot mixed">${ENGLISH.mixed}</span> or <span class="chip dot no">${ENGLISH.no}</span>, with the CEFR level for German postings. Jobs you can do get a resume rewritten from yours to match the requirements.</p>
+      <p class="hint">Each posting is labeled by whether you can do the job with your languages (${esc(S.profile.languages || "set them in Base resume")}): <span class="chip dot yes">${ENGLISH.yes}</span>, <span class="chip dot mixed">${ENGLISH.mixed}</span> or <span class="chip dot no">${ENGLISH.no}</span>, with the CEFR level for German postings. Jobs you can do get a resume rewritten from yours to match the requirements.</p>
     </div>`;
     return;
   }
@@ -630,7 +642,7 @@ document.addEventListener("click", async (ev) => {
     if (v.length < 200) return toast("That looks too short for a full resume.");
     t.disabled = true;
     const yrs = $("#base-years").value;
-    try { S.profile = await api("PUT", "/api/profile", { resume: v, experienceYears: yrs === "" ? null : Number(yrs) }); toast("Base resume saved"); $("#base-panel").hidden = true; }
+    try { S.profile = await api("PUT", "/api/profile", { resume: v, experienceYears: yrs === "" ? null : Number(yrs), home: $("#base-home").value, languages: $("#base-langs").value }); toast("Base resume saved"); $("#base-panel").hidden = true; }
     catch (e) { toast(e.message); }
     t.disabled = false; render(); return;
   }

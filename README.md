@@ -3,7 +3,7 @@
 A local web app for a job search across countries: Germany, other EU countries, the UK, French-speaking regions, and remote roles. Paste a job link and it:
 
 1. **reads the posting** (LinkedIn, StepStone, Personio, Greenhouse and most career pages),
-2. **labels the language requirement** against the candidate's languages (English and French fluent, German basic): *Language OK* (workable in English or French), *Language a plus* or *Language required* (another language such as German, Dutch or Spanish is a plus or required), with the CEFR level for German postings (A1–C2),
+2. **labels the language requirement** against the languages you set (for example "English (fluent), German (basic)"): *Language OK* (workable in your languages), *Language a plus* or *Language required* (another language such as German, Dutch or Spanish is a plus or required), with the CEFR level for German postings (A1–C2),
 3. **reads the location:** city, country, work mode (*remote*, *hybrid*, *on-site*, or not stated) any explicit visa-sponsorship or right-to-work line, and the salary when the posting states one (highlighted in gold in the list), and sorts the job into a track: *AI, Data & BI* or *Java, Angular & Software*,
 4. **scores the match** against your base resume and lists the key requirements and keywords,
 5. **writes a tailored, ATS-friendly resume** from your base resume, without inventing experience, and notes the gaps to cover in a cover letter,
@@ -13,6 +13,10 @@ A local web app for a job search across countries: Germany, other EU countries, 
 9. **tracks the application:** applied date, replies (interview, rejection, offer), response rate, and a follow-up reminder after 14 days without an answer.
 
 Everything runs on your own machine. Your resume and application data never leave it, except for the text sent to Claude for analysis.
+
+## Who it's for
+
+Anyone running a serious job search who wants one place for it, especially across countries and languages. Set your city and languages once, and every posting is labeled for *you*. You need a Claude subscription with Claude Code: the app uses it for the analysis and the writing, so there's no API key and no extra cost per job.
 
 ## Filtering the list
 
@@ -57,7 +61,11 @@ docker run -d --name gotenberg --restart unless-stopped -p 127.0.0.1:3000:3000 g
 npm start
 ```
 
-Open http://localhost:4317, click **Base resume**, paste your resume as plain text, and add your first job link.
+Open http://localhost:4317 and click **Base resume**:
+
+1. Paste your resume as plain text.
+2. Fill in your years of experience, **where you live** (e.g. "Munich, Germany") and **your languages with their levels** (e.g. "English (fluent), French (fluent), German (basic)"). The language labels and the location reading use them.
+3. Save, then add your first job link.
 
 ## Options
 
@@ -97,3 +105,7 @@ public/cv.js       Resume renderer shared by the browser and the server (Markdow
 - The server listens on `127.0.0.1` only, so it isn't reachable from other devices on your network.
 - LinkedIn postings are read from LinkedIn's public guest job pages, one link at a time, when you add a job. Check that this fits the terms of the sites you use.
 - The language labels and match scores are Claude's judgment of the posting text. Check the posting before you apply.
+
+## License
+
+[MIT](LICENSE). Free to use, change and share.

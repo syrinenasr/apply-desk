@@ -81,8 +81,10 @@ function parseJson(text) {
   return JSON.parse(body);
 }
 
-// What the candidate speaks at working level. The language label asks: can the candidate do this job with these?
-const CANDIDATE_LANGUAGES = "English (fluent), French (fluent), Arabic (native), German (basic)";
+// Where the candidate lives and what they speak, from Base resume. The language label asks: can the candidate do this job with these?
+const DEFAULT_LANGUAGES = "English (fluent)";
+const candidateLanguages = () => (db.profile.languages || "").trim() || DEFAULT_LANGUAGES;
+const candidateHome = () => (db.profile.home || "").trim();
 
 // Location, work mode and work-permit rules, shared by the analysis and the extras check.
 const LOCATION_RULES = `"city": the main city of the job, short, in its common English name ("Munich", "Cologne", "Zurich", "Montreal", "Brussels"). Use the city itself, not a metro area ("Greater Munich Metropolitan Area" → "Munich"); for a town next to a big city use the town ("Garching"). If several cities are listed, the first one. If the job is fully remote with no city, or no city is given, "".
@@ -97,7 +99,8 @@ const TRACK_RULES = `"track": which of the candidate's two job tracks the role b
 const SALARY_RULES = `"salary": the pay the posting states, short, in the posting's currency and period, with "gross" if the posting says so: "€3,300-3,600 gross/month + 13th month", "€55,000-70,000/year", "£45k-55k/year", "CHF 110,000/year". Only a stated amount or range for this job; "" if the posting gives none. Don't count benefits without an amount, bonuses alone, funding rounds or company revenue, and never estimate.`;
 
 function analyzePrompt(job) {
-  return `You help a candidate judge job postings. The candidate is based in Munich, Germany, is open to jobs in other cities and countries and to remote work, and speaks: ${CANDIDATE_LANGUAGES}.
+  const home = candidateHome();
+  return `You help a candidate judge job postings. The candidate ${home ? `is based in ${home}, ` : ""}is open to jobs in other cities and countries and to remote work, and speaks: ${candidateLanguages()}.
 Read the job posting and judge whether the candidate can do this job with those languages.
 
 Reply with ONLY one JSON object of this shape:
@@ -121,11 +124,12 @@ Reply with ONLY one JSON object of this shape:
  "portfolioProject": {"title": string, "description": string}}
 
 How to set "english" (the language label; the name is kept for compatibility, it covers every language):
-- "yes": the job can be done in English, French or Arabic (the candidate's fluent languages), and no other language is required. A French-speaking job that needs fluent French is "yes".
-- "mixed": English or French is enough to do the job, but the local language (German, Dutch, Spanish, ...) is listed as a plus, or only basic German (A1-B1) is asked for.
-- "no": the job requires a language the candidate doesn't have at working level: e.g. fluent, business-level or B2+ German, or fluent Dutch, Spanish, Italian...; or the posting is written in such a language and gives no sign that English or French alone is enough.
+The candidate's working languages are the ones listed above as fluent or native (or C1-C2); a language listed as basic (or A1-B1) is not a working language.
+- "yes": the job can be done in the candidate's working languages, and no other language is required. A job that needs one of those languages fluently is "yes".
+- "mixed": the candidate's working languages are enough to do the job, but another language (often the local one) is listed as a plus, or only a basic level (A1-B1) of a language the candidate doesn't speak at working level is asked for.
+- "no": the job requires a language the candidate doesn't have at working level: e.g. fluent, business-level or B2+ of it; or the posting is written in such a language and gives no sign that the candidate's working languages are enough.
 "germanRequirement" / "germanLevel": what the posting asks for German specifically ("not mentioned" and "none" if it doesn't mention German).
-"otherLanguage": if a language other than English, French or German is required or a plus, its name and level, e.g. "Dutch (fluent)"; else "".
+"otherLanguage": if a language other than English, German and the candidate's working languages is required or a plus, its name and level, e.g. "Dutch (fluent)"; else "".
 "reason": 1-2 sentences quoting or citing the posting's own language wording.
 ${LOCATION_RULES}
 ${TRACK_RULES}
@@ -591,6 +595,8 @@ const routes = {
       ...db.profile,
       ...("resume" in b ? { resume: String(b.resume || "").trim(), updatedAt: Date.now() } : {}),
       ...("experienceYears" in b ? { experienceYears: Number.isFinite(years) && years >= 0 && years <= 50 ? years : null } : {}),
+      ...("home" in b ? { home: String(b.home || "").trim().slice(0, 100) } : {}),
+      ...("languages" in b ? { languages: String(b.languages || "").trim().slice(0, 300) } : {}),
     };
     await persist();
     return db.profile;
