@@ -1,7 +1,7 @@
 import { esc, md, cvName } from "./cv.js";
 import { LABELS, labelPairs, scoreLabels } from "./eval.js";
 
-const STATUS = { new: "To apply", applied: "Applied", interview: "Interviewing", offer: "Offer", rejected: "Rejected", skipped: "Skipped", closed: "Posting closed" };
+const STATUS = { new: "To apply", applied: "Applied", interview: "Interviewing", offer: "Offer", rejected: "Rejected", noreply: "No reply", skipped: "Skipped", closed: "Posting closed" };
 // The language label: can the candidate do the job in English or French? (Values stay yes/mixed/no for older jobs.)
 const ENGLISH = { yes: "Language OK", mixed: "Language a plus", no: "Language required" };
 const MY_LABEL = { yes: "Language OK", mixed: "Language a plus", no: "Language required" };
@@ -82,8 +82,9 @@ function companyNames() {
   }
   return Object.fromEntries(Object.entries(n).map(([k, v]) => [k, Object.entries(v).sort((x, y) => y[1] - x[1] || x[0].length - y[0].length)[0][0]]));
 }
-function inPlace(j, { country = S.country, city = S.city, remote = S.remote, track = S.track, company = S.company } = {}) {
+function inPlace(j, { country = S.country, city = S.city, remote = S.remote, track = S.track, company = S.company, status = S.status } = {}) {
   const p = placeOf(j);
+  if (status !== "all" && j.status !== status) return false;
   if (company !== "all" && companyKey(j) !== company) return false;
   if (track !== "all" && j.analysis?.track !== track) return false;
   if (country !== "all" && p.country !== country) return false;
@@ -92,7 +93,7 @@ function inPlace(j, { country = S.country, city = S.city, remote = S.remote, tra
   if (remote === "flex" && p.mode !== "remote" && p.mode !== "hybrid") return false;
   return true;
 }
-const placeFiltered = () => S.country !== "all" || S.city !== "all" || S.remote !== "any" || S.track !== "all" || S.company !== "all";
+const placeFiltered = () => S.country !== "all" || S.city !== "all" || S.remote !== "any" || S.track !== "all" || S.company !== "all" || S.status !== "all";
 // The pay the posting states (analysis.salary), highlighted wherever the job appears.
 const salaryChip = (j) => (j.analysis?.salary ? `<span class="chip salary" title="Salary stated in the posting">${esc(j.analysis.salary)}</span>` : "");
 const trackChip = (j) => { const t = j.analysis?.track; return TRACK_CHIP[t] ? `<span class="chip tr-${t}" title="Track: ${esc(TRACKS.find((x) => x[0] === t)[1])}">${TRACK_CHIP[t]}</span>` : ""; };
@@ -102,7 +103,7 @@ function tally(list, key) {
   for (const j of list) { const v = typeof key === "function" ? key(j) : placeOf(j)[key]; if (v) n[v] = (n[v] || 0) + 1; }
   return Object.entries(n).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]));
 }
-const isClosed = (j) => j.status === "rejected" || j.status === "skipped" || j.status === "closed";
+const isClosed = (j) => j.status === "rejected" || j.status === "noreply" || j.status === "skipped" || j.status === "closed";
 function inStage(j, f) {
   switch (f) {
     case "todo": return j.status === "new" && j.english !== "no";
@@ -282,6 +283,7 @@ function renderList() {
   const cities = withCur(tally(inStageNow.filter((j) => inPlace(j, { city: "all" })), "city"), S.city);
   const remoteN = (r) => inStageNow.filter((j) => inPlace(j, { remote: r })).length;
   const trackN = (t) => inStageNow.filter((j) => inPlace(j, { track: t })).length;
+  const statuses = withCur(tally(inStageNow.filter((j) => inPlace(j, { status: "all" })), (j) => j.status), S.status);
   const names = companyNames();
   const companies = withCur(tally(inStageNow.filter((j) => inPlace(j, { company: "all" })), companyKey), S.company);
   const sortBar = `<div class="listbar">
@@ -292,13 +294,14 @@ function renderList() {
       ${countries.length > 1 || S.country !== "all" ? `<select id="f-country" aria-label="Country">${opt("all", "All countries", S.country)}${countries.map(([v, n]) => opt(v, `${v} (${n})`, S.country)).join("")}</select>` : ""}
       <select id="f-city" aria-label="City">${opt("all", "All cities", S.city)}${cities.map(([v, n]) => opt(v, `${v} (${n})`, S.city)).join("")}</select>
       <select id="f-remote" aria-label="Work mode">${REMOTE.map(([v, l]) => opt(v, v === "any" ? l : `${l} (${remoteN(v)})`, S.remote)).join("")}</select>
+      <select id="f-status" aria-label="Status">${opt("all", "All statuses", S.status)}${statuses.map(([v, n]) => opt(v, `${STATUS[v] || v} (${n})`, S.status)).join("")}</select>
       <select id="f-company" aria-label="Company">${opt("all", "All companies", S.company)}${companies.map(([v, n]) => opt(v, `${names[v] || v} (${n})`, S.company)).join("")}</select>
     </div>
   </div>`;
   if (!items.length) {
     const stage = esc(STAGES.find((s) => s[0] === S.filter)[1]);
     el.innerHTML = sortBar + rateRow + (placeFiltered() && inStageNow.length
-      ? `<div class="empty"><span>No jobs in “${stage}” match these filters${[S.track !== "all" && TRACKS.find((t) => t[0] === S.track)[1], S.company !== "all" && (names[S.company] || S.company), S.city !== "all" && S.city, S.country !== "all" && S.country, S.remote !== "any" && REMOTE.find((r) => r[0] === S.remote)[1].toLowerCase()].filter(Boolean).map((x) => ` · ${esc(x)}`).join("")}.</span>
+      ? `<div class="empty"><span>No jobs in “${stage}” match these filters${[S.track !== "all" && TRACKS.find((t) => t[0] === S.track)[1], S.company !== "all" && (names[S.company] || S.company), S.status !== "all" && (STATUS[S.status] || S.status), S.city !== "all" && S.city, S.country !== "all" && S.country, S.remote !== "any" && REMOTE.find((r) => r[0] === S.remote)[1].toLowerCase()].filter(Boolean).map((x) => ` · ${esc(x)}`).join("")}.</span>
           <div class="row"><button class="btn small" type="button" id="clear-place">Clear filters</button></div></div>`
       : `<div class="empty">Nothing in “${stage}”.</div>`);
     return;
@@ -621,7 +624,7 @@ document.addEventListener("click", async (ev) => {
   }
   if (t.id === "eval-close") { $("#eval-panel").hidden = true; return; }
   if (t.id === "check-postings") return checkAllPostings(t);
-  if (t.id === "clear-place") { setPlace({ country: "all", city: "all", remote: "any", track: "all", company: "all" }); return; }
+  if (t.id === "clear-place") { setPlace({ country: "all", city: "all", remote: "any", track: "all", company: "all", status: "all" }); return; }
   if (t.id === "base-save") {
     const v = $("#base-text").value.trim();
     if (v.length < 200) return toast("That looks too short for a full resume.");
@@ -710,7 +713,7 @@ document.addEventListener("click", async (ev) => {
 
 function setPlace(next) {
   Object.assign(S, next);
-  store.set("mad-country", S.country); store.set("mad-city", S.city); store.set("mad-remote", S.remote); store.set("mad-track", S.track); store.set("mad-company", S.company);
+  store.set("mad-country", S.country); store.set("mad-city", S.city); store.set("mad-remote", S.remote); store.set("mad-track", S.track); store.set("mad-company", S.company); store.set("mad-status", S.status);
   renderPipeline(); renderList();
 }
 document.addEventListener("change", (ev) => {
@@ -721,6 +724,7 @@ document.addEventListener("change", (ev) => {
   if (ev.target.id === "f-remote") { setPlace({ remote: ev.target.value }); return; }
   if (ev.target.id === "f-track") { setPlace({ track: ev.target.value }); return; }
   if (ev.target.id === "f-company") { setPlace({ company: ev.target.value }); return; }
+  if (ev.target.id === "f-status") { setPlace({ status: ev.target.value }); return; }
   const id = ev.target.dataset?.status; if (!id) return;
   const status = ev.target.value, j = job(id);
   const data = { status };
@@ -741,7 +745,7 @@ $("#add-form").addEventListener("submit", async (ev) => {
     const j = await api("POST", "/api/jobs", { url, description });
     upsert(j); S.sel = j.id;
     if (S.filter !== "all" && S.filter !== "todo") S.filter = "all";
-    if (placeFiltered()) setPlace({ country: "all", city: "all", remote: "any", track: "all", company: "all" });  // a new job has no location, track or company yet
+    if (placeFiltered()) setPlace({ country: "all", city: "all", remote: "any", track: "all", company: "all", status: "all" });  // a new job has no location, track or company yet
     $("#job-url").value = ""; $("#job-text").value = "";
     analyze(j.id);
   } catch (e) {
@@ -758,6 +762,7 @@ S.city = store.get("mad-city") || "all";
 S.remote = REMOTE.some((r) => r[0] === store.get("mad-remote")) ? store.get("mad-remote") : "any";
 S.track = TRACKS.some((t) => t[0] === store.get("mad-track")) ? store.get("mad-track") : "all";
 S.company = store.get("mad-company") || "all";
+S.status = store.get("mad-status") || "all";
 render();
 (async () => {
   try {

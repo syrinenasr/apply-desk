@@ -160,6 +160,7 @@ Rules:
 - Use the posting's own terms where they truthfully describe the candidate's experience, so an ATS keyword scan matches.
 - Open with a 2-3 sentence profile aimed at this role.
 - Lead each bullet with an action verb and keep any real metrics from the base resume.
+- Give each job at most 10 bullets, counting sub-bullets. Keep the ones most relevant to this job, and merge related points into one bullet rather than dropping a strong result.
 - State language skills honestly, as the base resume gives them.
 - Keep it to about 450-700 words (one to two pages).
 - Keep the contact details from the base resume.
